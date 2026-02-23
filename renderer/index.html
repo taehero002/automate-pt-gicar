@@ -1,0 +1,274 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PT Cigar Scraper</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+      .container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+      .header h1 {
+        font-size: 24px;
+        margin-bottom: 5px;
+      }
+      .header p {
+        opacity: 0.9;
+        font-size: 14px;
+      }
+      .content {
+        padding: 30px;
+      }
+      .section {
+        margin-bottom: 30px;
+      }
+      .section h3 {
+        font-size: 16px;
+        margin-bottom: 15px;
+        color: #333;
+        display: flex;
+        align-items: center;
+      }
+      .section h3::before {
+        content: "";
+        width: 4px;
+        height: 20px;
+        background: #667eea;
+        border-radius: 2px;
+        margin-right: 10px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 6px;
+        color: #555;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 13px;
+        transition: border-color 0.2s;
+      }
+      input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+      button {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        margin-bottom: 12px;
+      }
+      button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      #stopBtn {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+      }
+      .progress-container {
+        display: none;
+        margin-bottom: 20px;
+      }
+      .progress-container.active {
+        display: block;
+      }
+      .progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 8px;
+        color: #666;
+      }
+      .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e8e8e8;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        border-radius: 4px;
+        width: 0%;
+        transition: width 0.3s ease;
+      }
+      .status {
+        display: none;
+        padding: 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        margin-bottom: 15px;
+      }
+      .status.success {
+        display: block;
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .status.error {
+        display: block;
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .status.info {
+        display: block;
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+      table thead {
+        background: #f8f9fa;
+      }
+      table th,
+      table td {
+        padding: 10px;
+        text-align: left;
+        border-bottom: 1px solid #dee2e6;
+        font-size: 12px;
+      }
+      table th {
+        font-weight: 600;
+        color: #333;
+      }
+      table tbody tr:hover {
+        background: #f8f9fa;
+      }
+      .button-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .button-group button {
+        margin-bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🚀 PT Cigar Scraper</h1>
+        <p>Automated form filling & Google Sheets sync</p>
+      </div>
+
+      <div class="content">
+        <!-- Status Message -->
+        <div id="statusMessage" class="status"></div>
+
+        <!-- Progress Section -->
+        <div id="progressContainer" class="progress-container">
+          <div class="progress-label">
+            <span>Processing...</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Google Sheets Settings -->
+        <form id="settingsForm">
+          <div class="section">
+            <h3>Google Sheets Settings</h3>
+            <label>Spreadsheet ID</label>
+            <input
+              id="sheetId"
+              type="text"
+              placeholder="Spreadsheet ID from URL"
+            />
+            <label>Range (e.g. Sheet1!A1:Z)</label>
+            <input
+              id="range"
+              type="text"
+              placeholder="Sheet1!A1:Z"
+              value="Sheet1!A1:Z"
+            />
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 8px;
+              "
+            ></div>
+            <label id="keyFileLabel">Service Account JSON File Path</label>
+            <input
+              id="keyFile"
+              type="text"
+              value="test-pt-487908-14783e134e7c.json"
+              placeholder="/path/to/service-account.json"
+            />
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="section">
+            <div class="button-group">
+              <button id="fetchBtn" type="button">🔄 Fetch & Scrape</button>
+              <button id="stopBtn" type="button" disabled>⏹ Stop</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Data Table -->
+        <div class="section" id="dataTable" style="display: none">
+          <h3>Fetched Data</h3>
+          <table>
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>

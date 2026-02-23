@@ -1,0 +1,17 @@
+{
+  "name": "pt-cigar",
+  "version": "0.1.0",
+  "description": "Desktop web scraper that saves results to Google Sheets",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^40.5.0",
+    "googleapis": "^171.4.0",
+    "puppeteer": "^24.37.4"
+  }
+}
