@@ -1,4 +1,8 @@
-const { getBrowser, closeBrowser } = require("./browser-manager");
+const {
+  getBrowser,
+  closeBrowser,
+  setupPageBypass,
+} = require("./browser-manager");
 
 async function scrape(url, listBody, onProgress = null) {
   const browser = await getBrowser();
@@ -6,6 +10,11 @@ async function scrape(url, listBody, onProgress = null) {
   let results = [];
   const totalItems = (listBody || [{}]).length;
   const page = await browser.newPage();
+
+  // Apply security bypass measures
+  await page.setUserAgent(
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+  );
 
   for (let itemIndex = 0; itemIndex < totalItems; itemIndex++) {
     const body = (listBody || [{}])[itemIndex];
@@ -19,6 +28,21 @@ async function scrape(url, listBody, onProgress = null) {
         waitUntil: "networkidle2",
       });
       console.log(`[DEBUG] Page loaded successfully`);
+
+      // Wait for security verification to complete
+      await new Promise((resolve) => setTimeout(resolve, 200));
+
+      // Try to close any security/verification modals
+      try {
+        const closeButtons = await page.$$(
+          '[class*="close"], [class*="dismiss"], [aria-label*="close"], [aria-label*="dismiss"]',
+        );
+        for (const btn of closeButtons) {
+          await btn.click().catch(() => {});
+        }
+      } catch (e) {
+        console.log("[DEBUG] No security modal to close");
+      }
 
       // Update progress
       if (onProgress)
@@ -51,21 +75,12 @@ async function scrape(url, listBody, onProgress = null) {
         ]);
       }
 
+      await page.type("#id_card", body["#id_card"], { delay: 30 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+
       // Interactions split into three loops: type inputs, selects, clicks
 
       // 1) Type inputs (wait -> focus -> clear -> type)
-
-      // 2) Select fields (wait -> select)
-      const selectFields = [
-        { selector: "#titlecode", value: body["#titlecode"] },
-        { selector: "#sex", value: body["#sex"] },
-        { selector: "#areacode", value: body["#areacode"] },
-        { selector: "#staff", value: body["#staff"] },
-        { selector: "[name=choice1]", value: body["[name=choice1]"] },
-        { selector: "#choice4", value: body["#choice4"] },
-        { selector: "#choice5", value: body["#choice5"] },
-      ];
-
       // Handle #birthday field from body
       try {
         const birthdayValue = body["#birthday"] || "19/02/2530";
@@ -78,6 +93,47 @@ async function scrape(url, listBody, onProgress = null) {
       } catch (err) {
         console.log(`[WARNING] Could not set #birthday: ${err.message}`);
       }
+
+      // Handle #regist_date field from body
+      try {
+        const regist_date =
+          body["#regist_date"] ||
+          new Date().getDay() +
+            "/" +
+            (new Date().getMonth() + 1) +
+            "/" +
+            new Date().getFullYear();
+        await page.$eval(
+          "#regist_date",
+          (el, val) => (el.value = val),
+          regist_date,
+        );
+        console.log(`[DEBUG] Set #birthday => ${regist_date}`);
+      } catch (err) {
+        console.log(`[WARNING] Could not set #birthday: ${err.message}`);
+      }
+
+      // 2) Select fields (wait -> select)
+      const selectFields = [
+        { selector: "#titlecode", value: body["#titlecode"] },
+        { selector: "#sex", value: body["#sex"] },
+        { selector: "#areacode", value: body["#areacode"] },
+        { selector: "#staff", value: body["#staff"] },
+        { selector: "[name=choice1]", value: body["[name=choice1]"] },
+        { selector: "#choice4", value: body["#choice4"] },
+        { selector: "#choice5", value: body["#choice5"] },
+        { selector: "#choice9", value: body["#choice9"] },
+        { selector: "#choice7", value: body["#choice7"] },
+        { selector: "#choice6", value: body["#choice6"] },
+        { selector: "#choice10", value: body["#choice10"] },
+        { selector: "#choice12", value: body["#choice12"] },
+        { selector: "#choice13", value: body["#choice13"] },
+        { selector: "#choice14", value: body["#choice14"] },
+        { selector: "#choice15", value: body["#choice15"] },
+        { selector: "#choice16", value: body["#choice16"] },
+        { selector: "#choice17", value: body["#choice17"] },
+        { selector: "#choice19", value: body["#choice19"] },
+      ];
 
       for (const s of selectFields) {
         try {
@@ -99,45 +155,11 @@ async function scrape(url, listBody, onProgress = null) {
           `Filling form fields...`,
         );
 
-      const typeFields = [
-        { selector: "#fname", value: body["#fname"] },
-        { selector: "#lname", value: body["#lname"] },
-        { selector: "#address", value: body["#address"] },
-        { selector: "#postcode", value: body["#postcode"] },
-        { selector: "#phone", value: body["#phone"] },
-        { selector: "#road", value: body["#road"] },
-        { selector: "#choice6", value: body["#choice6"] },
-        { selector: "#id_card", value: body["#id_card"] },
-      ];
-
-      for (const f of typeFields) {
-        try {
-          const value = f.value || "";
-          await page.waitForSelector(f.selector, { timeout: 4000 });
-          await page.type(f.selector, value, { delay: 40 });
-          console.log(`[DEBUG] Typed into ${f.selector} => "${value}"`);
-        } catch (err) {
-          console.log(
-            `[WARNING] Could not type into ${f.selector}: ${err.message}`,
-          );
-        }
-      }
-
-      // If selecting province triggers AJAX for region/district, wait and handle
-      try {
-        await page.waitForSelector('#regioncode option[value="8301"]', {
-          timeout: 5000,
-        });
-        await page.select("#regioncode", "8301");
-        console.log("[DEBUG] Selected regioncode => 8301");
-      } catch (e) {
-        console.log(
-          "[INFO] regioncode option 8301 not found or AJAX not needed",
-        );
-      }
+      const choice2 = body["choice2"].split(",").map((v) => `#choice2_${v}`);
+      const choice3 = body["choice3"].split(",").map((v) => `#choice3_${v}`);
 
       // 3) Click inputs (checkboxes, radio, etc.)
-      const clickSelectors = ["#choice2_1", "#choice2_7", "#choice3_2"];
+      const clickSelectors = [...choice2, ...choice3, "#choice11_3"];
       for (const c of clickSelectors) {
         try {
           await page.waitForSelector(c, { timeout: 3000 });
@@ -148,10 +170,53 @@ async function scrape(url, listBody, onProgress = null) {
         }
       }
 
+      // Click the save button
+
+      const typeFields = [
+        { selector: "#fname", value: body["#fname"] },
+        { selector: "#lname", value: body["#lname"] },
+        { selector: "#address", value: body["#address"] },
+        { selector: "#postcode", value: body["#postcode"] },
+        { selector: "#phone", value: body["#phone"] },
+        { selector: "#road", value: body["#road"] },
+        { selector: "#choice6", value: body["#choice6"] },
+        { selector: "#ans_d2", value: body["#ans_d2"] },
+        { selector: "#ans_d3", value: body["#ans_d3"] },
+      ];
+
+      for (const f of typeFields) {
+        try {
+          const value = f.value || "";
+          await page.waitForSelector(f.selector, { timeout: 4000 });
+          await page.type(f.selector, value, { delay: 30 });
+          console.log(`[DEBUG] Typed into ${f.selector} => "${value}"`);
+        } catch (err) {
+          console.log(
+            `[WARNING] Could not type into ${f.selector}: ${err.message}`,
+          );
+        }
+      }
+
       await page.screenshot({
         path: `filled_${Date.now()}_form.png`,
         fullPage: true,
       });
+
+      try {
+        await page.waitForSelector(
+          'button.btn.btn-success.btn-sm[onclick*="saveForm()"]',
+          { timeout: 5000 },
+        );
+        await page.click(
+          'button.btn.btn-success.btn-sm[onclick*="saveForm()"]',
+        );
+        console.log(`[DEBUG] Clicked save button`);
+
+        // Wait a moment for the save action to complete
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      } catch (err) {
+        console.log(`[WARNING] Could not click save button: ${err.message}`);
+      }
 
       // Update progress to nearly complete
       if (onProgress)

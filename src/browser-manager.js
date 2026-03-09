@@ -19,10 +19,27 @@ async function getBrowser() {
   console.log("[BROWSER] Launching new browser instance");
   browserInstance = await puppeteer.launch({
     headless: false,
-    // Optional: add more launch options here
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-blink-features=AutomationControlled",
+      "--disable-dev-shm-usage",
+      "--disable-gpu",
+      "--no-first-run",
+      "--no-default-browser-check",
+    ],
   });
 
   return browserInstance;
+}
+
+/**
+ * Setup page to bypass security verification
+ */
+async function setupPageBypass(page) {
+  // Spoof user agent to look like a real browser
+  // Set viewport
+  // await page.setViewport({ width: 1280, height: 800 });
 }
 
 /**
@@ -51,4 +68,9 @@ function isBrowserConnected() {
   );
 }
 
-module.exports = { getBrowser, closeBrowser, isBrowserConnected };
+module.exports = {
+  getBrowser,
+  closeBrowser,
+  isBrowserConnected,
+  setupPageBypass,
+};

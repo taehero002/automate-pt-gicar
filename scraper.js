@@ -64,6 +64,16 @@ async function scrape(url, listBody, onProgress = null) {
         { selector: "[name=choice1]", value: body["[name=choice1]"] },
         { selector: "#choice4", value: body["#choice4"] },
         { selector: "#choice5", value: body["#choice5"] },
+        { selector: "#choice9", value: body["#choice9"] },
+        { selector: "#choice7", value: body["#choice7"] },
+        { selector: "#choice6", value: body["#choice6"] },
+        { selector: "#choice12", value: body["#choice12"] },
+        { selector: "#choice13", value: body["#choice13"] },
+        { selector: "#choice14", value: body["#choice14"] },
+        { selector: "#choice15", value: body["#choice15"] },
+        { selector: "#choice16", value: body["#choice16"] },
+        { selector: "#choice17", value: body["#choice17"] },
+        { selector: "#choice19", value: body["#choice19"] },
       ];
 
       // Handle #birthday field from body
@@ -75,6 +85,25 @@ async function scrape(url, listBody, onProgress = null) {
           birthdayValue,
         );
         console.log(`[DEBUG] Set #birthday => ${birthdayValue}`);
+      } catch (err) {
+        console.log(`[WARNING] Could not set #birthday: ${err.message}`);
+      }
+
+      // Handle #regist_date field from body
+      try {
+        const regist_date =
+          body["#regist_date"] ||
+          new Date().getDay() +
+            "/" +
+            (new Date().getMonth() + 1) +
+            "/" +
+            new Date().getFullYear();
+        await page.$eval(
+          "#regist_date",
+          (el, val) => (el.value = val),
+          regist_date,
+        );
+        console.log(`[DEBUG] Set #birthday => ${regist_date}`);
       } catch (err) {
         console.log(`[WARNING] Could not set #birthday: ${err.message}`);
       }
@@ -108,6 +137,8 @@ async function scrape(url, listBody, onProgress = null) {
         { selector: "#road", value: body["#road"] },
         { selector: "#choice6", value: body["#choice6"] },
         { selector: "#id_card", value: body["#id_card"] },
+        { selector: "#ans_d2", value: body["#ans_d2"] },
+        { selector: "#ans_d3", value: body["#ans_d3"] },
       ];
 
       for (const f of typeFields) {
@@ -136,8 +167,11 @@ async function scrape(url, listBody, onProgress = null) {
         );
       }
 
+      const choice2 = body["choice2"].split(",").map((v) => `#choice2_${v}`);
+      const choice3 = body["choice3"].split(",").map((v) => `#choice3_${v}`);
+
       // 3) Click inputs (checkboxes, radio, etc.)
-      const clickSelectors = ["#choice2_1", "#choice2_7", "#choice3_2"];
+      const clickSelectors = [...choice2, ...choice3, "#choice11_3"];
       for (const c of clickSelectors) {
         try {
           await page.waitForSelector(c, { timeout: 3000 });
